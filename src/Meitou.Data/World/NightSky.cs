@@ -92,6 +92,17 @@ public sealed record SkyPlanet(string Material, string Texture, Vector3 Directio
     }
 
     /// <summary>
+    /// Where a frame draws the planet at the game's <paramref name="day"/> and <paramref name="hour"/>, its direction turned by
+    /// <paramref name="turn"/> (<c>SkyRenderer.PlanetTurn</c>).
+    /// </summary>
+    public PlanetPlacement Place(int day, float hour, Quaternion turn) => new(Vector3.Transform(Towards, turn), SinRadius, Spin(day, hour));
+
+    /// <summary>
+    /// The planet in its fixed direction, unturned and unspun.
+    /// </summary>
+    public PlanetPlacement Fixed => new(Towards, SinRadius, 0);
+
+    /// <summary>
     /// The mesh's texture coordinate at the unit object-space normal <paramref name="n"/>.
     /// </summary>
     public static Vector2 Uv(Vector3 n) =>
@@ -162,6 +173,12 @@ public static class Planetshine
     /// <paramref name="sun"/>: <c>sunLight · albedo · Ω / π · Φ(α) · strength</c>, the albedo per colour channel.
     /// </summary>
     public static Vector3 Light(Vector3 sun, SkyPlanet planet, Vector3 albedo, float sunLight, float strength) =>
+        Light(sun, planet.Fixed, albedo, sunLight, strength);
+
+    /// <summary>
+    /// <see cref="Light(Vector3, SkyPlanet, Vector3, float, float)"/> for the planet where a frame draws it.
+    /// </summary>
+    public static Vector3 Light(Vector3 sun, PlanetPlacement planet, Vector3 albedo, float sunLight, float strength) =>
         sunLight * strength * albedo * IrradianceRatio(1, SolidAngle(planet.AngularRadius), PhaseAngle(sun, planet.Towards));
 
     /// <summary>
@@ -171,7 +188,12 @@ public static class Planetshine
     /// crescent remains; the glint stands for the whole disc, so it takes the Lambert phase function instead (<c>albedo · Φ(α)</c>, the same Φ the
     /// land's light uses): 1 for a full disc, 0.32 at a quarter, 0 for a new planet.
     /// </summary>
-    public static Vector3 DiscRadiance(Vector3 sun, SkyPlanet planet, Vector3 albedo) =>
+    public static Vector3 DiscRadiance(Vector3 sun, SkyPlanet planet, Vector3 albedo) => DiscRadiance(sun, planet.Fixed, albedo);
+
+    /// <summary>
+    /// <see cref="DiscRadiance(Vector3, SkyPlanet, Vector3)"/> for the planet where a frame draws it.
+    /// </summary>
+    public static Vector3 DiscRadiance(Vector3 sun, PlanetPlacement planet, Vector3 albedo) =>
         albedo * MathF.Max(LambertPhase(PhaseAngle(sun, planet.Towards)), 0);   // the phase function is a hair negative (1e-8) at a new planet
 
     /// <summary>

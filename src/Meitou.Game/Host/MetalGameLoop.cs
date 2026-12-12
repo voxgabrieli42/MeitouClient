@@ -3225,6 +3225,7 @@ sealed class MetalGameLoop(GameHost host, Data.Gameplay.NewGameStart? start)
         _sky.CloudCoverage = 0.38f;
         _sky.CloudWind = TitleComposition.CloudWind(host.Camera);
         _sky.PlanetTurn = TitleComposition.MoonTurn(host.Camera);
+        _sky.Placement = null;
         _sky.PlanetFill = 0.8f * fill;
         host.Scene.Clock = host.Scene.Clock with { SunTurn = TitleComposition.SunTurn(host.Scene.Clock, hour, host.Camera) };
         if (_characters is not null) _characters.Fill = new Vector3(0.064f, 0.052f, 0.04f) * fill;

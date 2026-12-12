@@ -422,6 +422,11 @@ sealed class ModRegistry
     /// The mods' overrides of the look settings (<see cref="ModContext.Graphics"/>).
     /// </summary>
     public Game.Rendering.Post.GraphicsOverrides Graphics { get; } = new();
+
+    /// <summary>
+    /// The mods' placed skies (<see cref="ModContext.Sky"/>).
+    /// </summary>
+    public Game.Rendering.Sky.SkyPlacements Sky { get; } = new();
     /// <summary>
     /// The mods' display-only ribbon trails (<see cref="ModContext.KeepTrail"/>).
     /// </summary>

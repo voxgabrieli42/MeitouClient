@@ -21,23 +21,24 @@ static class SkyNightLight
     /// brightness. What the water's glint is lit by (WorldLighting.GlintDirection / GlintColour): the sun's own radiance and the planet disc's
     /// radiance as the sky pass draws it (unboosted: the strength-scaled light below is an irradiance made 60 times brighter than the disc, which
     /// blew the glint out). Left default (the sun's) by day. <paramref name="on"/>: the <see cref="SkyRenderer.Planetshine"/> switch;
-    /// <paramref name="albedo"/> and <paramref name="strength"/>: the planet's colour and the planetshine's strength.
+    /// <paramref name="albedo"/> and <paramref name="strength"/>: the planet's colour and the planetshine's strength; <paramref name="planet"/>: the big
+    /// planet where the frame draws it.
     /// </summary>
     public static (Vector3 LightDirection, Vector3 SunLight, Vector3 CloudPlanet, bool PlanetLit, Vector3 GlintDirection, Vector3 GlintColour)
-        ApplyPlanetshine(bool on, Vector3 albedo, float strength, Vector3 sun, Vector3 lightDir, Vector3 sunLight, float reference)
+        ApplyPlanetshine(bool on, Vector3 albedo, float strength, Vector3 sun, Vector3 lightDir, Vector3 sunLight, float reference, PlanetPlacement planet)
     {
         bool planetLit = false;
         var cloudPlanet = Vector3.Zero;   // the planet's light the Meitou clouds take (MeitouClouds.Key), with the planetshine
         Vector3 glintDirection = default, glintColour = default;
         if (on && Meitou.Data.World.Planetshine.Weight(sun.Y) is var weight and > 0)
         {
-            var planetLight = Meitou.Data.World.Planetshine.Light(sun, SkyPlanet.All[0], albedo, reference, strength) * weight;
+            var planetLight = Meitou.Data.World.Planetshine.Light(sun, planet, albedo, reference, strength) * weight;
             cloudPlanet = planetLight;
-            var disc = Meitou.Data.World.Planetshine.DiscRadiance(sun, SkyPlanet.All[0], albedo) * weight;
+            var disc = Meitou.Data.World.Planetshine.DiscRadiance(sun, planet, albedo) * weight;
             var sunRadiance = sunLight * (MathF.PI * (1 - KenshiLighting.DielectricSpecular));
-            (glintDirection, glintColour) = Meitou.Data.World.Planetshine.Combine(lightDir, sunRadiance, SkyPlanet.All[0].Towards, disc);
+            (glintDirection, glintColour) = Meitou.Data.World.Planetshine.Combine(lightDir, sunRadiance, planet.Towards, disc);
 
-            (lightDir, sunLight) = Meitou.Data.World.Planetshine.Combine(lightDir, sunLight, SkyPlanet.All[0].Towards, planetLight);
+            (lightDir, sunLight) = Meitou.Data.World.Planetshine.Combine(lightDir, sunLight, planet.Towards, planetLight);
             planetLit = Meitou.Data.World.Planetshine.Luminance(planetLight) > PlanetLitFloor * reference;
         }
         return (lightDir, sunLight, cloudPlanet, planetLit, glintDirection, glintColour);
@@ -46,14 +47,14 @@ static class SkyNightLight
     /// <summary>
     /// Meitou night air (docs/formats/sky.md "Night air"): the colour at full night from the airglow and the planet's light (the strength-scaled one,
     /// whatever the planetshine switch says), and its weight by the sun's height; the shaders add it to the haze's colour and to the sky's.
-    /// <paramref name="on"/>: the <see cref="SkyRenderer.NightAir"/> switch.
+    /// <paramref name="on"/>: the <see cref="SkyRenderer.NightAir"/> switch; <paramref name="planet"/>: the big planet where the frame draws it.
     /// </summary>
-    public static Vector4 NightAirAt(bool on, Vector3 albedo, float strength, Vector3 sun, float reference)
+    public static Vector4 NightAirAt(bool on, Vector3 albedo, float strength, Vector3 sun, float reference, PlanetPlacement planet)
     {
         var night = Vector4.Zero;
         if (on && Meitou.Data.World.NightAir.Weight(sun.Y) is var airWeight and > 0)
         {
-            var planetLight = Meitou.Data.World.Planetshine.Light(sun, SkyPlanet.All[0], albedo, reference, strength);
+            var planetLight = Meitou.Data.World.Planetshine.Light(sun, planet, albedo, reference, strength);
             var air = Meitou.Data.World.NightAir.Colour(planetLight);
             night = new Vector4(air, airWeight);
         }

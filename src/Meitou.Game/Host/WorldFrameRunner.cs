@@ -74,11 +74,12 @@ sealed class WorldFrameRunner(GameHost host)
     }
 
     /// <summary>
-    /// A world frame's clocks and per-frame effects, before its draw; the Metal loop, which draws the world itself, calls it too (it updates the
+    /// A world frame's sky a code mod placed (docs/modding.md "Sky"), clocks and per-frame effects, before its draw; the Metal loop, which draws the world itself, calls it too (it updates the
     /// interior view earlier in its frame).
     /// </summary>
     internal void PrepareWorldFrame(float aspect)
     {
+        if (host.Gpu is { } gpu) gpu.Sky.Placement = host.Modding.PlacedSky;
         FeedFrameClocks();
         UpdateFrameEffects(aspect);
     }

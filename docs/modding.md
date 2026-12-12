@@ -398,6 +398,16 @@ type 1000 (VARIABLE) refuse a mod as taken by `BFrizz_Extra_Extensions` ([dialog
   backends (the options are shared). **Verified** by `GraphicsOverridesTests` (laid on and taken back, the player's value read meanwhile,
   the clamp, the order of two mods, release and drop). **Observed** in the game (2026-11-27, Windows, Vulkan, a scratch mod, offscreen): the vignette and
   the grain at 1 drawn over a new game while `Get` read the player's off and 0.35 and the settings file held nothing of it.
+- <a id="sky"></a>**Sky:** `context.Sky` (`ModSky`, API 10) places the sun and the game's two planets where a mod wants them, in place of the
+  game's sky (the sun's daily path of `SkyClock.SunDirection` and the planets' fixed directions, [formats/sky.md](formats/sky.md) "Planets"):
+  `Place(SkyPlacement)` draws it from the next world frame until `Release()`; `Placed` is the mod's, `Drawn` the one drawn (of two mods the one
+  that placed last). `SkyPlacement(Sun, SunVisible, Planets)`: the unit direction towards the sun in the sky frame (x east, y up, z south),
+  the share of the sun's disc left by an eclipse (0..1, scaling the sun's light on the land; the skydome's own colours are not dimmed) and exactly
+  two `PlanetPlacement(Towards, SinRadius, Spin)` (Moon, then Moon2: the unit direction, the sine of the angular radius, the turn about the
+  planet's own y axis); a sky that is not `IsValid` is refused (false). Everything that reads the sun or the big planet takes the placed sky: the
+  sky pass, the land's light, the planetshine and night air, the cloud light and the weather's sun height. The title keeps the game's sky; the
+  game logic's day and night (`IsDay`, the CONSTANTS sunrise and sunset) does not follow it. A mod that fails in `Initialize`, its frame callback or
+  a key action loses its sky. Call it on the host's thread, as often as the sky moves (a frame callback). Engine API, not in the original.
 - **Lighting hooks:** `"lighting": { "file": "toon.glsl", "params": { "strength": 1.0 }, "textures": { "ramp": "ramp.png" } }` in
   `meitou.json` (`CodeModLighting`) puts a mod's
   GLSL into `kenshiLight`, the one function every lit surface goes through (terrain, buildings, characters, foliage, grass, debris,

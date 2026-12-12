@@ -215,6 +215,16 @@ public sealed class ModHost
     internal void DropGraphics(string mod) => _registry.Graphics.Drop(mod);
 
     /// <summary>
+    /// Ends the sky placed by <paramref name="mod"/> (when its frame callback or a key action faults).
+    /// </summary>
+    internal void DropSky(string mod) => _registry.Sky.Drop(mod);
+
+    /// <summary>
+    /// The sky to draw this frame: the placed sky set last, or null for the game's (docs/modding.md "Sky").
+    /// </summary>
+    internal Meitou.Data.World.SkyPlacement? PlacedSky => _registry.Sky.Current;
+
+    /// <summary>
     /// Hands <paramref name="frame"/> to every mod's per-frame callback, in load order, on the host's thread; one that throws is logged and not
     /// called again.
     /// </summary>
@@ -233,6 +243,7 @@ public sealed class ModHost
                 view.Faulted = true;
                 frame.ReleaseAll(view.Owner);
                 _registry.Graphics.Drop(view.Owner);
+                _registry.Sky.Drop(view.Owner);
                 Console.Error.WriteLine($"mod       {view.Owner}: frame callback disabled: {e.GetType().Name}: {e.Message}");
                 CodeModFaults.Tell(view.Owner, e);
             }
@@ -929,6 +940,7 @@ public sealed class ModHost
             Game.Rendering.Sky.LightingHooks.Switch(context.Id, false);
             Game.Rendering.Characters.CharacterSurfaceHooks.Unmark(context.Id);
             _registry.Graphics.Drop(context.Id);
+            _registry.Sky.Drop(context.Id);
             if (context.HasHarmony) context.Harmony.UnpatchAll(context.Id);
             _registry.Effects.Drop(context.Id);
             _registry.Glows.Drop(context.Id);

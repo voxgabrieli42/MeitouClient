@@ -332,6 +332,11 @@ sealed class GameMods(GameHost host)
     internal void RestoreGraphicsOverrides() => Mods?.Graphics.Restore();
 
     /// <summary>
+    /// The sky a code mod places for this world frame, or null for the game's (docs/modding.md "Sky").
+    /// </summary>
+    internal Meitou.Data.World.SkyPlacement? PlacedSky => Mods?.PlacedSky;
+
+    /// <summary>
     /// Notes that a mod's setting or preset changed and the config holds a value its file does not.
     /// </summary>
     void NoteSettingsChanged() => Volatile.Write(ref _settingsChangedAt, System.Diagnostics.Stopwatch.GetTimestamp());
@@ -754,6 +759,7 @@ sealed class GameMods(GameHost host)
             {
                 host.Interiors.ReleaseMod(action.Owner);
                 Mods?.DropGraphics(action.Owner);
+                Mods?.DropSky(action.Owner);
             }
         }
     }

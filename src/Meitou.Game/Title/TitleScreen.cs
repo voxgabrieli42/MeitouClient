@@ -361,6 +361,7 @@ sealed class TitleScreen(GameHost host)
         sky.CloudCoverage = TitleClouds;
         sky.CloudWind = TitleComposition.CloudWind(host.Camera);
         sky.PlanetTurn = TitleComposition.MoonTurn(host.Camera);
+        sky.Placement = null;
         sky.PlanetFill = TitlePlanetFill * fill;
         if (host.Gpu.FogVolumes is { } placedFog) placedFog.HidePlaced = true;
         if (host.Gpu.Characters is { } lit) lit.Fill = TitleFill * fill;

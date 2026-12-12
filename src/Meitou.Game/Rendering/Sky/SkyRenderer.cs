@@ -162,6 +162,11 @@ public sealed unsafe class SkyRenderer : IDisposable
     (bool On, float Strength, Vector3 Albedo, bool Air, float Ambient, float NightAmbient) _builtPlanetshine;
 
     /// <summary>
+    /// The big planet and the sun's visible share the physical sky was last built for (a placed sky moves them).
+    /// </summary>
+    (PlanetPlacement Planet, float SunVisible) _builtPlacement;
+
+    /// <summary>
     /// The weather the physical state was last built with.
     /// </summary>
     SkyWeather? _builtWeather;
@@ -704,6 +709,29 @@ public sealed unsafe class SkyRenderer : IDisposable
     public Quaternion PlanetTurn { get; set; } = Quaternion.Identity;
 
     /// <summary>
+    /// The sky a code mod places this frame (docs/modding.md "Sky"): its sun, the share of the sun it lets through and its two planets in place of
+    /// the game's fixed ones; null draws the game's sky.
+    /// </summary>
+    public SkyPlacement? Placement { get; set; }
+
+    /// <summary>
+    /// The unit direction towards the sun: the placed sky's, else the game's for <paramref name="clock"/> at <paramref name="hour"/>.
+    /// </summary>
+    public Vector3 SunDirection(SkyClock clock, float hour) => Placement?.Sun ?? clock.SunDirection(hour);
+
+    /// <summary>
+    /// The two planets as this frame draws them: the placed sky's, else the game's at <see cref="Day"/> and <see cref="Hour"/>, turned by
+    /// <see cref="PlanetTurn"/>.
+    /// </summary>
+    public IReadOnlyList<PlanetPlacement> Planets =>
+        Placement?.Planets ?? [SkyPlanet.All[0].Place(Day, Hour, PlanetTurn), SkyPlanet.All[1].Place(Day, Hour, PlanetTurn)];
+
+    /// <summary>
+    /// The share of the sun's disc the placed sky lets through (an eclipse), 1 for the game's sky.
+    /// </summary>
+    float SunVisible => Placement?.SunVisible ?? 1;
+
+    /// <summary>
     /// The planetshine's strength: a multiple of the physical value (<see cref="Meitou.Data.World.Planetshine"/>).
     /// </summary>
     public float PlanetshineStrength { get; set; } = Enhancements.MeitouPlanetshineStrength;
@@ -1156,7 +1184,7 @@ public sealed unsafe class SkyRenderer : IDisposable
         // SkyX's sky does not depend on the eye's height (its camera is fixed); the light only changes with the sun and the weather.
         var planetshine = (Planetshine, PlanetshineStrength, PlanetAlbedo, NightAir, AmbientStrength, NightAmbientStrength);
         bool changed = !_builtPhysical || !ReferenceEquals(_builtWeather, Weather) || _builtTint != SkyColourMultiplier
-            || (sun - _builtSun).LengthSquared() > 1e-10f || _builtPlanetshine != planetshine;
+            || (sun - _builtSun).LengthSquared() > 1e-10f || _builtPlanetshine != planetshine || _builtPlacement != (Planets[0], SunVisible);
         if (changed) RebuildPhysical(sun, fogDistance);
         else
         {
@@ -1174,16 +1202,18 @@ public sealed unsafe class SkyRenderer : IDisposable
         _builtWeather = Weather;
         _builtTint = SkyColourMultiplier;
         _builtPlanetshine = (Planetshine, PlanetshineStrength, PlanetAlbedo, NightAir, AmbientStrength, NightAmbientStrength);
+        var bigPlanet = Planets[0];
+        _builtPlacement = (bigPlanet, SunVisible);
         _builtPhysical = true;
-        var sunLight = KenshiLighting.SunLight(sun);
+        var sunLight = KenshiLighting.SunLight(sun) * SunVisible;
         var lightDir = KenshiLighting.LightDirection(sun);
         // The ambient stays the game's: its factor comes from the sun's own (clamped) direction, never the planet's, whose height of 12 degrees
         // would raise the night ambient fivefold. The ambient sliders scale it.
         float env = KenshiLighting.EnvironmentFactor(lightDir) * AmbientFor(sun.Y);
         float reference = Meitou.Data.World.Planetshine.Luminance(KenshiLighting.SunLight(Vector3.UnitY));
-        var planet = SkyNightLight.ApplyPlanetshine(Planetshine, PlanetAlbedo, PlanetshineStrength, sun, lightDir, sunLight, reference);
-        var night = SkyNightLight.NightAirAt(NightAir, PlanetAlbedo, PlanetshineStrength, sun, reference);
-        var (cloudKeyDirection, cloudKey) = MeitouClouds.Key(sun, SkyPlanet.All[0].Towards, planet.CloudPlanet);
+        var planet = SkyNightLight.ApplyPlanetshine(Planetshine, PlanetAlbedo, PlanetshineStrength, sun, lightDir, sunLight, reference, bigPlanet);
+        var night = SkyNightLight.NightAirAt(NightAir, PlanetAlbedo, PlanetshineStrength, sun, reference, bigPlanet);
+        var (cloudKeyDirection, cloudKey) = MeitouClouds.Key(sun, bigPlanet.Towards, planet.CloudPlanet);
         var tint = Vector3.One;   // the game tints only the cloud light (zenithLight, below), never the skydome (docs/formats/sky.md)
         var zenith = SkyXModel.Colour(Vector3.UnitY, sun) * tint;
         var flat = new Vector2(sun.X, sun.Z);
@@ -1486,7 +1516,7 @@ public sealed unsafe class SkyRenderer : IDisposable
         program.SetStars(MeitouStars, _state.Sun.Y, StarLayers, StarSeconds, StarGain);
         program.SetCelestialAxes(Clock, Day, Hour);
         program.SetExtra(PlanetFill, coverage, StarHours);
-        program.SetPlanets(Day, Hour, PlanetTurn);
+        program.SetPlanets(Planets);
         program.SetClouds(CloudPass());
         program.SetHighClouds(HighClouds.Uniform, (float)(_highCloudSeconds % HighClouds.Period));
         _textures.SetPresence(program);

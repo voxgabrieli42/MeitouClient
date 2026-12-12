@@ -733,6 +733,12 @@ public sealed class ModContext
     public ModGraphics Graphics => field ??= new ModGraphics(_registry.Graphics, Id);
 
     /// <summary>
+    /// The sky as this mod places it (docs/modding.md "Sky"): the sun and the two planets where the mod wants them, over the game's fixed sky,
+    /// while it holds them.
+    /// </summary>
+    public ModSky Sky => field ??= new ModSky(_registry.Sky, Id);
+
+    /// <summary>
     /// Adds a full-screen pass to the frame's post chain (docs/modding.md "Post passes"): <paramref name="pass"/>'s fragment shader reads the
     /// picture so far at its <see cref="PostPass.Stage"/> and writes the picture the next pass gets. The game compiles it when it first runs and
     /// makes its targets; the mod turns it on and off with <see cref="PostPass.Enabled"/> and sets its uniforms in

@@ -116,18 +116,21 @@ sealed class SkyProg : IDisposable
     /// The two planets' directions (turned by <paramref name="turn"/>) and sizes, and their spin by the game's <paramref name="day"/> and
     /// <paramref name="hour"/>.
     /// </summary>
-    public void SetPlanets(int day, float hour, Quaternion turn)
+    public void SetPlanets(int day, float hour, Quaternion turn) =>
+        SetPlanets([SkyPlanet.All[0].Place(day, hour, turn), SkyPlanet.All[1].Place(day, hour, turn)]);
+
+    /// <summary>
+    /// The two planets where this frame draws them (<see cref="SkyPlanet.All"/>'s order): direction, size and spin.
+    /// </summary>
+    public void SetPlanets(IReadOnlyList<PlanetPlacement> planets)
     {
         var p = P;
-        // The planets: fixed directions and sizes, each turned by the game's day and hour.
         Span<float> spin = stackalloc float[4];
         for (int i = 0; i < 2; i++)
         {
-            var planet = SkyPlanet.All[i];
-            var towards = Vector3.Transform(planet.Towards, turn);
-            p.Set(Planet[i], towards.X, towards.Y, towards.Z, planet.SinRadius);
-            float a = planet.Spin(day, hour);
-            (spin[2 * i], spin[2 * i + 1]) = (MathF.Cos(a), MathF.Sin(a));
+            var planet = planets[i];
+            p.Set(Planet[i], planet.Towards.X, planet.Towards.Y, planet.Towards.Z, planet.SinRadius);
+            (spin[2 * i], spin[2 * i + 1]) = (MathF.Cos(planet.Spin), MathF.Sin(planet.Spin));
         }
         p.Set(PlanetSpin, spin[0], spin[1], spin[2], spin[3]);
     }
